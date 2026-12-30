@@ -162,8 +162,8 @@ const Scenery = (() => {
         #if RELIEF>0
         if(dist<(dirt?30.:9.))q=relief(q,lay,st*dp/sc,float(RELIEF),dx/sc,dy/sc);
         #endif
-        vec3 as=TA(q,lay,dx/sc,dy/sc),f=TF(q,lay,dx/sc,dy/sc),as2=TA(P.yx/8.3,5.,dx.yx/8.3,dy.yx/8.3);float lane=vS<.5||vS>6.5?hw*.5:hw*.25,tr=exp(-pow((abs(mod(u+hw,lane*2.)-lane)-.78)/.34,2.)),oil=exp(-pow((abs(mod(u+hw,lane*2.)-lane))/.3,2.)),L=0.,rut=0.;float r0=.88;
-        if(dirt){float t2=exp(-pow((au-.8)/.42,2.));rut=t2;vec3 gv=TA(P/2.6,6.,dx/2.6,dy/2.6),gf=TF(P/2.6,6.,dx/2.6,dy/2.6);float gk=smoothstep(.35,.75,gf.z*.8+e.g*.5-t2*.25);as=mix(as*mix(vec3(.17,.12,.075),vec3(.27,.205,.14),clamp(t2*.8+(b.g-.4),0.,1.)),gv*vec3(.25,.215,.165),gk);f=mix(f,gf,gk);vec3 gg=TA(P/2.4,0.,dx/2.4,dy/2.4)*vec3(.115,.135,.045);as=mix(as,gg,(1.-smoothstep(.1,.42,au+(e.g-.5)*.9))*.85);r0=.95;}
+        vec3 as=TA(q,lay,dx/sc,dy/sc),f=TF(q,lay,dx/sc,dy/sc),as2=TA(P.yx/8.3,5.,dx.yx/8.3,dy.yx/8.3);float lane=vS<.5||vS>6.5?hw*.5:hw*.25,tr=exp(-pow(abs((abs(mod(u+hw,lane*2.)-lane)-.78)/.34),2.)),oil=exp(-pow(abs((abs(mod(u+hw,lane*2.)-lane))/.3),2.)),L=0.,rut=0.;float r0=.88;
+        if(dirt){float t2=exp(-pow(abs((au-.8)/.42),2.));rut=t2;vec3 gv=TA(P/2.6,6.,dx/2.6,dy/2.6),gf=TF(P/2.6,6.,dx/2.6,dy/2.6);float gk=smoothstep(.35,.75,gf.z*.8+e.g*.5-t2*.25);as=mix(as*mix(vec3(.17,.12,.075),vec3(.27,.205,.14),clamp(t2*.8+(b.g-.4),0.,1.)),gv*vec3(.25,.215,.165),gk);f=mix(f,gf,gk);vec3 gg=TA(P/2.4,0.,dx/2.4,dy/2.4)*vec3(.115,.135,.045);as=mix(as,gg,(1.-smoothstep(.1,.42,au+(e.g-.5)*.9))*.85);r0=.95;}
         else if(conc){as=mix(vec3(dot(as,vec3(.333))),as2,.35)*(vS<4.5?vec3(.115,.118,.12):vec3(.27,.265,.25));if(vS>4.5){vec2 g=abs(fract(vec2(u,v)/7.5)-.5);float jn=step(.4965,max(g.x,g.y))*nk;as*=(1.-.55*jn)*(.9+.2*hs(floor(vec2(u,v)/7.5+.5)));f.z-=jn*.4;}else as*=1.-.45*exp(-u*u/30.)*(.6+.6*b.g);}
         else{as=mix(as,as*as2,.5)*(trk?vec3(.068,.069,.072):vec3(.092,.091,.089));as*=.72+.62*b.g;as*=1.+.13*tr;as*=1.-.2*oil*(.4+e.g);r0-=.14*tr;
           float cell=floor(v/23.),h1=hs(vec2(cell,vR.w)),h2=hs(vec2(cell,vR.w+3.)),px=(h2-.5)*hw*1.2,pw=.9+h1*1.3,pv=mod(v,23.)-11.5,pl=1.5+h2*5.;float pd=max(abs(u-px)-pw,abs(pv)-pl);if(h1>.62&&!trk){float in1=1.-smoothstep(-.02,.02,pd);as*=mix(1.,.62,in1);as*=1.-.55*(1.-smoothstep(.03,.06,abs(pd)));f.xy*=mix(1.,.6,in1);}
@@ -172,7 +172,7 @@ const Scenery = (() => {
         else if(vS<1.5){L=max(max(ln(au,.32,.07),ln(au,hw-1.7,.09)),ln(au,(hw-1.7)*.5+.16,.07)*dash(v,6.,18.))*mk;}
         else if(town){L=ln(u,0.,.05)*dash(v,3.,9.)*mk;}
         else if(vS>3.5&&vS<4.5){L=max(ln(u,0.,.3)*dash(v,30.,50.),ln(au,hw-1.2,.35));if(v>30.&&v<60.||v<1350.&&v>1320.)L=max(L,step(.45,fract(u/2.4))*step(au,hw-3.));}
-        else if(trk){L=ln(au,hw-1.15,.08);float k=smoothstep(hw-1.,hw-.95,au);as=mix(as,mix(vec3(.50,.035,.03),vec3(.6),step(.5,fract(v/3.)))*(.6+.5*f.z),k);as*=1.-.35*exp(-pow((u-sin(v*.012)*3.)/1.7,2.))*(1.-k);float s=step(abs(v-40.),.9);as=mix(as,vec3(step(.5,fract(u*.55+step(.0,v-40.)*.5))*.65),s*(1.-k));}
+        else if(trk){L=ln(au,hw-1.15,.08);float k=smoothstep(hw-1.,hw-.95,au);as=mix(as,mix(vec3(.50,.035,.03),vec3(.6),step(.5,fract(v/3.)))*(.6+.5*f.z),k);as*=1.-.35*exp(-pow(abs((u-sin(v*.012)*3.)/1.7),2.))*(1.-k);float s=step(abs(v-40.),.9);as=mix(as,vec3(step(.5,fract(u*.55+step(.0,v-40.)*.5))*.65),s*(1.-k));}
         float wear=smoothstep(.12,.42,f.z+.42-e.g*.42-b.r*.12+.1);L*=mix(.92,wear,nk*.9);as=mix(as,vec3(.60,.59,.55)*(.8+.2*a.r),L*.94);f.xy*=1.-L*.55;r0=mix(r0,.62,L);
         // Rand: Gehweg, Bankett, Gras
         if(sh>.001){vec3 gr,gf;float gr0=.95;if(town){vec2 pq=P/1.9;
@@ -188,7 +188,7 @@ const Scenery = (() => {
           as=mix(as,gr,sh);f=mix(f,gf,sh);r0=mix(r0,gr0,sh);}
         // Nässe: Film auf den Kuppen, Pfützen in Spurrinnen und Senken
         float lvl=uWet*(dirt?1.1:1.),dip=b.g*.7+e.b*.2-f.z*.07+.10*tr*(1.-sh)+rut*.16+smoothstep(hw-1.1,hw-.1,au)*.09*(1.-sh);gPud=smoothstep(0.,.05,dip-mix(.80,.46,lvl))*smoothstep(0.,.12,uWet)*(1.-sh*(town?.3:.85));float film=clamp(uWet*1.5-.05,0.,1.)*(town?1.:1.-sh*.4);
-        as*=1.-.46*max(film*.85,gPud);rgh=mix(mix(r0,.36,film*.75),.03,gPud);vec2 rp=vec2(0.);if(uRainK>.02&&gPud>.01&&dist<50.){vec2 g=vW.xz*2.6;for(int i=0;i<2;i++){vec2 c=floor(g+float(i)*.5),o=fract(g+float(i)*.5)-.5;float t=fract(uTime*1.4+hs(c+float(i)*7.)),d=length(o)*2.;rp+=normalize(o+1e-4)*sin((d-t)*22.)*exp(-pow((d-t)*7.,2.))*(1.-t)*uRainK*.16;}}
+        as*=1.-.46*max(film*.85,gPud);rgh=mix(mix(r0,.36,film*.75),.03,gPud);vec2 rp=vec2(0.);if(uRainK>.02&&gPud>.01&&dist<50.){vec2 g=vW.xz*2.6;for(int i=0;i<2;i++){vec2 c=floor(g+float(i)*.5),o=fract(g+float(i)*.5)-.5;float t=fract(uTime*1.4+hs(c+float(i)*7.)),d=length(o)*2.;rp+=normalize(o+1e-4)*sin((d-t)*22.)*exp(-pow(abs((d-t)*7.),2.))*(1.-t)*uRainK*.16;}}
         nWp=normalize(normalize(vNw)+vec3(f.x,0.,f.y)*mix(dirt?.9:.62,.0,gPud)*mix(.45,1.,nk)*(1.-film*.35)+vec3(rp.x,0.,rp.y));as*=mix(1.,.7+.42*f.z,nk*(1.-gPud));diffuseColor.rgb=as;`,
         '#include <roughnessmap_fragment>': 'float roughnessFactor=rgh;', '#include <normal_fragment_maps>': 'normal=normalize((viewMatrix*vec4(nWp,0.)).xyz);',
         '#include <lights_fragment_maps>': '#include <lights_fragment_maps>\n{float k=max(gPud,clamp(uWet*1.5-.05,0.,1.)*.45);if(k>.01&&dist<140.){vec3 dn=nWp-normalize(vNw);vec4 mi=mirror(vW,dn.xz*.09,mix(.011,.0007,gPud));radiance=mix(radiance,mi.rgb,mi.a*k*(1.-smoothstep(90.,140.,dist)));}}' }).replace('#define LOOK', '#define LOOK\n#define RELIEF ' + Q.relief);
