@@ -46,7 +46,7 @@ const Flora = (() => {
     R.setRenderTarget(o); R.autoClear = ac; R.toneMapping = tm; R.setClearColor(0, 1); fu.uImp.value = a.texture; fu.uImpN.value = b.texture;
   }
 
-  let near = [], far = [], grass, Q, scene, vColor, bucket = new Map(), lx = 1e9, lz = 1e9, gx = 1e9, gz = 1e9; const BK = 40, NM = 1300, ob = new THREE.Object3D(), col = C('#000'), c2 = C('#000');
+  let near = [], far = [], grass, Q, scene, vColor, bucket = new Map(), lx = 1e9, lz = 1e9, gx = 1e9, gz = 1e9; const BK = 40, NM = 3000, ob = new THREE.Object3D(), col = C('#000'), c2 = C('#000');
   const tint = [[C('#c9d6c0'), C('#f2efdc')], [C('#dfe6c8'), C('#efe9c4')], [C('#eef0d0'), C('#f0e2ae')]];
   function setT(m, i, t) { ob.position.set(t.x, t.y, t.z); ob.rotation.set(0, t.rot, 0); const s = t.s * (t.con ? 1.05 : 1.12); ob.scale.set(s, s * (.88 + t.c * .3), s); ob.updateMatrix(); m.setMatrixAt(i, ob.matrix); const k = tint[t.k], q = Math.sin(t.x * 12.99 + t.z * 78.2) * .5 + .5; m.setColorAt(i, col.copy(k[0]).lerp(k[1], q).multiplyScalar(.8 + .35 * t.c)); }
   function build(sc, R, q, vc) {

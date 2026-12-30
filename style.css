@@ -88,6 +88,7 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 
 @media(max-width:860px){#menu{grid-template-columns:minmax(170px,210px) minmax(0,1fr);grid-template-areas:"h h" "n p";gap:14px 16px;padding-left:calc(18px + var(--l));padding-right:calc(18px + var(--r))}#panel{padding:18px;background:#14181bd9}}
 @media(max-width:600px){
+ #top{flex-direction:column}
  #menu{grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"h" "." "p" "n";background:linear-gradient(#0c1013b0,#0c101300 26%);padding:calc(18px + var(--t)) 0 calc(14px + var(--b));gap:10px}
  header{padding:0 16px}#panel{margin:0 16px;max-height:52vh}
  #post{flex-direction:row;overflow-x:auto;padding:0 16px;scrollbar-width:none;max-width:100vw}#post::before{display:none}
@@ -96,3 +97,4 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 }
 @media(max-height:480px){#menu{gap:8px 16px;padding-top:12px;padding-bottom:12px}h1{font-size:32px}#sub{display:none}#post{gap:5px;overflow-y:auto;max-height:100%}#post button{height:38px;font-size:18px;flex:none}#post .go{height:44px;font-size:21px}#pedals button{height:84px}#pedals #tGas{height:104px}#steer{height:84px}#steer i{width:62px;height:62px;margin:-31px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#spots small{color:#3d3200}

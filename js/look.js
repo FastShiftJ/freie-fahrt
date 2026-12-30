@@ -9,6 +9,7 @@ const Look = (() => {
 
   // ---------- Bausteine ----------
   const PARS = `
+    precision highp sampler2D;
     uniform float uTime,uShR,uCloud,uWet,uRainK;uniform vec3 uFocus,uSunD,uSunC;uniform sampler2D uLM,uSH,uDet;
     uniform mat4 uCarI;uniform vec4 uCarH;
     // Verschattung des Bodens unter dem eigenen Auto
@@ -45,7 +46,7 @@ const Look = (() => {
       ` + f.slice(b);
     f = f.replace(/#if \( NUM_HEMI_LIGHTS > 0 \)/, '#if ( NUM_HEMI_LIGHTS > 0 ) && !( defined( STANDARD ) && defined( USE_ENVMAP ) )'); S.lights_fragment_begin = f;
     S.aomap_fragment += '\n#if defined( GSUN ) && defined( LOOK )\ngAO*=carAO(gW);reflectedLight.indirectDiffuse*=gAO;\n#ifdef STANDARD\nreflectedLight.indirectSpecular*=mix(1.,gAO,.85);\n#endif\n#endif\n';
-    S.opaque_fragment += '\ngl_FragColor.rgb=clamp(gl_FragColor.rgb,0.,9.);\n';
+    S.opaque_fragment += '\ngl_FragColor.rgb=mix(clamp(gl_FragColor.rgb,0.,9.),vec3(0.),vec3(isnan(gl_FragColor.rgb)));\n';
   }
   const base = p => { if (!p.fragmentShader.includes('lights_fragment_begin')) return; for (const k of own) p.uniforms[k] = uni[k]; p.fragmentShader = '#define LOOK\n' + p.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS); };
   THREE.Material.prototype.onBeforeCompile = base; // gilt für alle Materialien ohne eigene Erweiterung
@@ -64,15 +65,22 @@ const Look = (() => {
   }
   function flatCanvas(c) { const e = document.createElement('canvas'); e.width = e.height = 4; const g = e.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 4, 4); return e; }
   function tex(i, srgb, an = 8, alt = '#808080') { const t = new THREE.Texture(i && !plainTex ? i : flatCanvas(alt)); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = an; t.needsUpdate = true; return t; }
-  function array(i, S, an, alt) { // Streifen aus 8 Quadraten in eine Array-Textur legen
-    const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }), d = new Uint8Array(S * S * 32); g.imageSmoothingQuality = 'high';
-    for (let l = 0; l < 8; l++) { if (i && !plainTex) { g.drawImage(i, 0, l * i.width, i.width, i.width, 0, 0, S, S); } else { g.fillStyle = alt; g.fillRect(0, 0, S, S); } d.set(g.getImageData(0, 0, S, S).data, l * S * S * 4); }
-    const t = new THREE.DataArrayTexture(d, S, S, 8); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = an; t.needsUpdate = true; return t;
+  // Streifen aus 8 Quadraten in eine Array-Textur legen. Alle Verkleinerungsstufen werden hier berechnet und einzeln
+  // hochgeladen: Manche Grafiktreiber erzeugen sie für Array-Texturen nicht, dann wäre der Boden ab wenigen Metern schwarz.
+  function array(R, i, S, an, alt) {
+    const lv = []; for (let s = S; s >= 1; s >>= 1) lv.push(new Uint8Array(s * s * 32)); const cv = lv.map((_, k) => { const c = document.createElement('canvas'); c.width = c.height = S >> k; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; return [c, g]; });
+    for (let l = 0; l < 8; l++) for (let k = 0; k < lv.length; k++) { const s = S >> k, g = cv[k][1]; if (k) g.drawImage(cv[k - 1][0], 0, 0, s, s); else if (i && !plainTex) g.drawImage(i, 0, l * i.width, i.width, i.width, 0, 0, S, S); else { g.fillStyle = alt; g.fillRect(0, 0, S, S); } lv[k].set(g.getImageData(0, 0, s, s).data, l * s * s * 4); }
+    const t = new THREE.DataArrayTexture(null, S, S, 8), up = () => {
+      const gl = R.getContext(), A = gl.TEXTURE_2D_ARRAY, x = gl.createTexture(), e = gl.getExtension('EXT_texture_filter_anisotropic'); R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(A, x);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texStorage3D(A, lv.length, gl.RGBA8, S, S, 8); lv.forEach((d, k) => gl.texSubImage3D(A, k, 0, 0, 0, S >> k, S >> k, 8, gl.RGBA, gl.UNSIGNED_BYTE, d));
+      gl.texParameteri(A, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(A, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texParameteri(A, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(A, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (e) gl.texParameterf(A, e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(an, gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      const p = R.properties.get(t); p.__webglTexture = x; p.__webglInit = true; };
+    up(); R.domElement.addEventListener('webglcontextrestored', up); return t;
   }
-  async function load(Q) {
+  async function load(Q, R) {
     const L = await Promise.all(['boden_farbe.jpg', 'boden_form.jpg', 'laub.webp', 'rinde.jpg', 'rinde_n.jpg', 'fassade.jpg', 'fassade_form.jpg', 'dach.jpg', 'dach_form.jpg', 'holz.jpg', 'holz_n.jpg'].map(image));
     try { const c = document.createElement('canvas').getContext('2d'); if (L[3]) { c.drawImage(L[3], 0, 0, 1, 1); c.getImageData(0, 0, 1, 1); } } catch { plainTex = true; console.warn('Texturen brauchen einen Webserver, es wird ohne sie gezeichnet.'); }
-    uni.uTA.value = array(L[0], Q.tex, Q.an, '#808080'); uni.uTF.value = array(L[1], Q.tex, Q.an, '#808080');
+    uni.uTA.value = array(R, L[0], Q.tex, Q.an, '#808080'); uni.uTF.value = array(R, L[1], Q.tex, Q.an, '#808080');
     T.leaf = tex(L[2], true, 4, '#4a6a30'); T.leaf.wrapS = T.leaf.wrapT = THREE.ClampToEdgeWrapping; T.bark = tex(L[3], true, 4, '#5a4a38'); T.barkN = tex(L[4], false, 4, '#8080ff'); T.wall = tex(L[5], true, Q.an, '#dddddd'); T.wallF = tex(L[6], false, Q.an, '#808000'); T.roof = tex(L[7], true, Q.an, '#bbbbbb'); T.roofF = tex(L[8], false, Q.an, '#808080'); T.wood = tex(L[9], true, Q.an, '#8a7460'); T.woodN = tex(L[10], false, Q.an, '#8080ff');
   }
 

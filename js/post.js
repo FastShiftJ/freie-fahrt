@@ -6,7 +6,7 @@ const Post = (() => {
   const VS = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
   const POS = 'uniform highp sampler2D tZ;uniform mat4 uIP,uIV;vec3 vpos(vec2 u,float z){vec4 q=uIP*vec4(vec3(u,z)*2.-1.,1.);return q.xyz/q.w;}';
   const IGN = 'float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}';
-  const mat = (fs, un, o = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 u;\n' + fs, uniforms: un, depthTest: false, depthWrite: false, toneMapped: false, ...o });
+  const mat = (fs, un, o = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'precision highp sampler2D;varying vec2 u;bool bad(vec4 c){return any(isnan(c))||any(isinf(c));}\n' + fs, uniforms: un, depthTest: false, depthWrite: false, toneMapped: false, ...o });
   let mAO, mBl, mHz, mCo, mVel, mMB, mDn, mUp, mFin;
 
   function init(r, q, sun) {
@@ -18,7 +18,7 @@ const Post = (() => {
       vec3 a=dFdx(p),b=dFdy(p);vec3 n=normalize(cross(a,b));float rad=clamp(1.15,.0,-p.z*.22+.12),pr=rad*uP11*.5/-p.z,ph=ign(gl_FragCoord.xy)*6.283,o=0.;
       for(int i=0;i<11;i++){float f=(float(i)+.6)/11.,t=ph+float(i)*2.3999;vec2 q=u+vec2(cos(t)*uPx.y/uPx.x,sin(t))*pr*f;vec3 d=vpos(q,texture2D(tZ,q).r)-p;float l=dot(d,d);o+=max(0.,dot(d,n)-.012*-p.z*.12-.01)/(l+.012)*sqrt(l)*max(0.,1.-l/(rad*rad*1.6));}
       gl_FragColor=vec4(mix(pow(clamp(1.-o*.17,0.,1.),1.5),1.,smoothstep(120.,220.,-p.z)),-p.z,0.,1.);}`, { tZ: U.tZ, uIP: U.uIP, uIV: U.uIV, uPx: U.uPx, uP11: U.uP11 });
-    mBl = mat(`uniform sampler2D tA,tD;uniform vec2 uPx;void main(){float z=texture2D(tD,u).g,w=0.;vec4 s=vec4(0.);for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 q=u+vec2(x,y)*uPx;float k=exp(-abs(texture2D(tD,q).g-z)/(.06*z+.05))+1e-4;s+=texture2D(tA,q)*k;w+=k;}gl_FragColor=s/w;}`, { tA: v(null), tD: v(null), uPx: v(new THREE.Vector2()) });
+    mBl = mat(`uniform sampler2D tA,tD;uniform vec2 uPx;void main(){float z=texture2D(tD,u).g,w=0.;vec4 s=vec4(0.);for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 q=u+vec2(x,y)*uPx;float k=exp(-abs(texture2D(tD,q).g-z)/(.06*z+.05))+1e-4;vec4 a=texture2D(tA,q);if(bad(a)||!(k>0.))continue;s+=a*k;w+=k;}gl_FragColor=w>0.?s/w:vec4(0.,0.,0.,1.);}`, { tA: v(null), tD: v(null), uPx: v(new THREE.Vector2()) });
     // Dunst: entlang des Sehstrahls wird Licht eingesammelt, verschattet durch Schattenkarte, Berge und Wolken
     const HZ = `uniform vec3 uCam,uFocus,uSunD,uSunC;uniform vec4 uFog;uniform sampler2D uSH,uDet;uniform float uShR,uTime,uCloud;${Look.SKYMAP}
       float rho(vec3 p){return uFog.x*exp(-max(p.y,0.)/uFog.y)+uFog.z;}
@@ -32,14 +32,14 @@ const Post = (() => {
         vec3 far=skyL(normalize(vec3(d.x,max(d.y,.035),d.z))),o=vec3(0.),T=vec3(1.);float m=dot(d,uSunD),j=ign(gl_FragCoord.xy),t0=0.;vec3 glow=uSunC*(hg(m,.72)*.16+hg(m,.3)*.05);
         const int N=STEPS;for(int i=0;i<N;i++){float f=(float(i)+1.)/float(N),t1=L*mix(f*f*f,f,.03),dt=t1-t0,t=t0+dt*j;t0=t1;vec3 q=uCam+d*t;float r=rho(q),a=vis(q,t);vec3 s=exp(-r*vec3(.82,1.,1.22)*dt);vec3 li=far*mix(.3,1.,a)+glow*a*(1.-smoothstep(300.,1800.,t));o+=T*(1.-s)*li;T*=s;}
         gl_FragColor=vec4(o,dot(T,vec3(.3333)));}`.replace('STEPS', Q.haze), { ...U });
-    mCo = mat(`${POS}uniform sampler2D tC,tA,tH;uniform vec2 uPx;void main(){vec4 c=texture2D(tC,u);float z=texture2D(tZ,u).r,zl=-vpos(u,z).z;
-      vec2 h=uPx*2.,f=u/h-.5,b=floor(f);f-=b;vec4 H=vec4(0.);float A=0.,W=0.;for(int i=0;i<4;i++){vec2 o=vec2(mod(float(i),2.),floor(float(i)*.5)),q=(b+o+.5)*h;vec4 a=texture2D(tA,q);vec2 g=mix(1.-f,f,o);float k=(g.x*g.y+1e-3)*(1./(1e-3+abs(a.g-min(zl,6e4))/max(zl,.1)));H+=texture2D(tH,q)*k;A+=a.r*k;W+=k;}H/=W;A/=W;
+    mCo = mat(`${POS}uniform sampler2D tC,tA,tH;uniform vec2 uPx;void main(){vec4 c=texture2D(tC,u);if(bad(c))c=vec4(0.,0.,0.,1.);float z=texture2D(tZ,u).r,zl=-vpos(u,z).z;
+      vec2 h=uPx*2.,f=u/h-.5,b=floor(f);f-=b;vec4 H=vec4(0.);float A=0.,W=0.;for(int i=0;i<4;i++){vec2 o=vec2(mod(float(i),2.),floor(float(i)*.5)),q=(b+o+.5)*h;vec4 a=texture2D(tA,q);vec2 g=mix(1.-f,f,o);float k=(g.x*g.y+1e-3)*(1./(1e-3+abs(a.g-min(zl,6e4))/max(zl,.1)));H+=texture2D(tH,q)*k;A+=a.r*k;W+=k;}H/=W;A/=W;if(bad(H))H=vec4(0.,0.,0.,1.);if(!(A>=0.&&A<=1.))A=clamp(A,0.,1.);if(isnan(A))A=1.;
       if(z<1.)c.rgb*=mix(vec3(1.),vec3(A)*(1.-(1.-A)*vec3(-.06,0.,.05)),.92);gl_FragColor=vec4(c.rgb*H.a+H.rgb,1.);}`, { tC: v(null), tA: v(null), tH: v(null), tZ: U.tZ, uIP: U.uIP, uIV: U.uIV, uPx: U.uPx });
     // Geschwindigkeit je Bildpunkt; Autos bewegen sich mit ihrem eigenen Starrkörper
     mVel = mat(`${POS}uniform mat4 uPV,uCI[${NC}],uCP[${NC}];uniform vec4 uCB[${NC}],uCZ[${NC}];void main(){float z=texture2D(tZ,u).r;vec4 p=uIV*vec4(vpos(u,min(z,.99999)),1.);vec4 q=uPV*p;float f=0.;
       for(int i=0;i<${NC};i++){if(uCB[i].x<=0.)continue;vec3 l=(uCI[i]*p).xyz;if(abs(l.x)<uCB[i].x&&l.y>uCB[i].y&&l.y<uCB[i].z&&l.z>uCZ[i].x&&l.z<uCZ[i].y){q=uCP[i]*vec4(l,1.);f=1.;break;}}
       vec2 o=u-(q.xy/q.w*.5+.5);if(q.w<=0.)o=vec2(0.);gl_FragColor=vec4(o,f,-vpos(u,z).z);}`, { tZ: U.tZ, uIP: U.uIP, uIV: U.uIV, uPV: v(new M4()), uCI: v(Array.from({ length: NC }, () => new M4())), uCP: v(Array.from({ length: NC }, () => new M4())), uCB: v(Array.from({ length: NC }, () => new V4())), uCZ: v(Array.from({ length: NC }, () => new V4())) });
-    mMB = mat(`${IGN}uniform sampler2D tC,tV;uniform float uK;void main(){vec4 m=texture2D(tV,u);vec2 d=m.xy*uK;float l=length(d);d*=min(1.,.05/max(l,1e-5));vec3 c=texture2D(tC,u).rgb;if(l<.0007){gl_FragColor=vec4(c,1.);return;}float j=ign(gl_FragCoord.xy)-.5,W=1.;const int N=${Q.mbN};
+    mMB = mat(`${IGN}uniform sampler2D tC,tV;uniform float uK;void main(){vec4 m=texture2D(tV,u);vec2 d=m.xy*uK;float l=length(d);d*=min(1.,.028/max(l,1e-5));vec3 c=texture2D(tC,u).rgb;if(l<.0007){gl_FragColor=vec4(c,1.);return;}float j=ign(gl_FragCoord.xy)-.5,W=1.;const int N=${Q.mbN};
       for(int i=0;i<N;i++){vec2 q=u+d*((float(i)+.5+j)/float(N)-.5);vec4 s=texture2D(tV,q);float k=abs(s.z-m.z)>.5?0.:1.;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)k=0.;c+=texture2D(tC,q).rgb*k;W+=k;}gl_FragColor=vec4(c/W,1.);}`, { tC: v(null), tV: v(null), uK: v(1) });
     mDn = mat(`uniform sampler2D tC;uniform vec2 uPx;uniform float uF;vec3 g(vec2 o){vec3 c=min(texture2D(tC,u+o*uPx).rgb,vec3(60.));return uF>.5?c/(1.+max(c.r,max(c.g,c.b))*.06):c;}void main(){vec3 c=g(vec2(0.))*.25+(g(vec2(-1.,-1.))+g(vec2(1.,-1.))+g(vec2(-1.,1.))+g(vec2(1.,1.)))*.125+(g(vec2(-1.7,0.))+g(vec2(1.7,0.))+g(vec2(0.,-1.7))+g(vec2(0.,1.7)))*.0625;gl_FragColor=vec4(c,1.);}`, { tC: v(null), uPx: v(new THREE.Vector2()), uF: v(0) });
     mUp = mat(`uniform sampler2D tC;uniform vec2 uPx;uniform float uK;void main(){vec3 c=texture2D(tC,u).rgb*.25;for(int i=0;i<4;i++){float a=float(i)*1.5708;c+=texture2D(tC,u+vec2(cos(a),sin(a))*uPx).rgb*.125+texture2D(tC,u+vec2(cos(a+.785),sin(a+.785))*uPx*1.3).rgb*.0625;}gl_FragColor=vec4(c*uK,1.);}`, { tC: v(null), uPx: v(new THREE.Vector2()), uK: v(1) }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, transparent: true });
@@ -86,7 +86,7 @@ const Post = (() => {
     mCo.uniforms.tC.value = rt.a.texture; mCo.uniforms.tA.value = rt.ao2.texture; mCo.uniforms.tH.value = rt.hz2.texture; pass(mCo, rt.b);
     R.autoClear = false; R.setRenderTarget(rt.b); R.render(fxScene, cam); R.autoClear = true;
     let src = rt.b; b.setFromMatrixColumn(cam.matrixWorld, 2); const cut = first || cutP.distanceTo(U.uCam.value) > Math.max(6, 160 * dt) || cutD.dot(b) < .8 || cam.fov !== mVel.fov && Math.abs(cam.fov - mVel.fov) > 4; first = false; cutP.copy(U.uCam.value); cutD.copy(b); mVel.fov = cam.fov;
-    const done = movers(o.cars); if (opt.blur > .01 && !cut && dt > 0) { mVel.uniforms.uPV.value.copy(pvp); pass(mVel, rt.v); mMB.uniforms.tC.value = rt.b.texture; mMB.uniforms.tV.value = rt.v.texture; mMB.uniforms.uK.value = clamp(.019 / dt, 0, 1.4) * opt.blur; pass(mMB, rt.c); src = rt.c; } done(); pvp.copy(vp);
+    const done = movers(o.cars); if (opt.blur > .01 && !cut && dt > 0) { mVel.uniforms.uPV.value.copy(pvp); pass(mVel, rt.v); mMB.uniforms.tC.value = rt.b.texture; mMB.uniforms.tV.value = rt.v.texture; mMB.uniforms.uK.value = clamp(.011 / dt, 0, 1) * opt.blur; pass(mMB, rt.c); src = rt.c; } done(); pvp.copy(vp);
     let q = src; bl.forEach((t, i) => { mDn.uniforms.tC.value = q.texture; mDn.uniforms.uPx.value.set(1 / q.width, 1 / q.height); mDn.uniforms.uF.value = i ? 0 : 1; pass(mDn, t); q = t; }); R.autoClear = false; for (let i = bl.length - 1; i > 0; i--) { mUp.uniforms.tC.value = bl[i].texture; mUp.uniforms.uPx.value.set(1 / bl[i].width, 1 / bl[i].height); mUp.uniforms.uK.value = .85; pass(mUp, bl[i - 1]); } R.autoClear = true;
     mFin.uniforms.tC.value = src.texture; mFin.uniforms.tB.value = bl[0].texture; mFin.uniforms.uA.value = w / h; pass(mFin, null);
     // Umgebungsspiegelung im Lack: je Bild eine Würfelseite
