@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Freie Fahrt</title>
+<meta name="claude:search" content="Freie Fahrt ist ein 3D-Fahrspiel mit offener Welt im Browser, ähnlich wie BeamNG.drive, aber ohne Karosserieverformung. Man fährt sechs Fahrzeuge frei über eine Insel mit Passstraße, Stadt, Rennstrecke, Dünen und Testgelände. Federung, Reifen und Antrieb werden physikalisch simuliert; Tageszeit, Wetter, Pfützen, Verkehr und Fahrhilfen sind einstellbar. Die Grafik zeigt eine Landschaft in der goldenen Stunde mit Dunst, Spiegelungen und Bewegungsunschärfe. Die Oberfläche sieht aus wie deutsche Wegweiser in Gelb und Blau.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="3D-Ansicht der Insel"></canvas>
+<div id="flash"></div>
+
+<div id="hud" hidden>
+  <div id="nav"><canvas id="mini" width="320" height="320"></canvas><div id="road"></div></div>
+  <canvas id="tele" width="360" height="300" hidden></canvas>
+  <canvas id="gauge" width="560" height="360"></canvas>
+  <div id="toast" role="status"></div>
+  <div id="hint"></div>
+  <div id="top">
+    <button id="bMenu" aria-label="Menü öffnen"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button id="bCam" aria-label="Kamera wechseln"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+    <button id="bLight" aria-label="Licht"><svg viewBox="0 0 24 24"><path d="M10 6c-4 0-6 3-6 6s2 6 6 6c2-3 2-9 0-12zM14 7l6-1M14 12h6M14 17l6 1"/></svg></button>
+    <button id="bReset" aria-label="Zurücksetzen, halten zum Zurückspulen"><svg viewBox="0 0 24 24"><path d="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-1 5"/></svg></button>
+  </div>
+  <div id="touch" hidden>
+    <div id="steer"><i></i></div>
+    <div id="pedals"><button id="tHand">Hand&shy;bremse</button><button id="tBrake">Bremse</button><button id="tGas">Gas</button></div>
+  </div>
+</div>
+
+<div id="menu" hidden>
+  <header><h1>Freie Fahrt</h1><p id="sub">Eine Insel, sechs Autos, kein Ziel.</p></header>
+  <nav id="post">
+    <button id="go" class="go">Losfahren</button>
+    <button data-t="auto" class="on">Fahrzeug</button>
+    <button data-t="karte">Karte</button>
+    <button data-t="welt">Welt</button>
+    <button data-t="opt">Einstellungen</button>
+    <button data-t="tasten">Steuerung</button>
+  </nav>
+  <main id="panel">
+    <section id="t-auto">
+      <div class="pick"><button id="prev" aria-label="Voriges Fahrzeug">‹</button><div><h2 id="vName"></h2><p id="vCls"></p></div><button id="next" aria-label="Nächstes Fahrzeug">›</button></div>
+      <dl id="vData"></dl>
+      <div id="cols" role="group" aria-label="Lackfarbe"></div>
+    </section>
+    <section id="t-karte" hidden><h2>Wohin?</h2><p>Ort antippen oder direkt auf eine Straße in der Karte klicken.</p><canvas id="map" width="900" height="900"></canvas><div id="spots"></div></section>
+    <section id="t-welt" hidden>
+      <h2>Welt</h2>
+      <label for="iTime">Uhrzeit <output id="oTime"></output></label><input id="iTime" type="range" min="0" max="23.9" step="0.1">
+      <button id="bGold" class="alt">Goldene Stunde</button>
+      <label class="sw" for="iCycle"><span>Zeit läuft weiter<small>Ein Tag dauert 24 Minuten</small></span><input id="iCycle" type="checkbox"></label>
+      <label for="iRain">Regen <output id="oRain"></output></label><input id="iRain" type="range" min="0" max="1" step="0.05">
+      <label for="iWet">Pfützen <output id="oWet"></output><small>Nur Optik, der Grip hängt vom Regen ab</small></label><input id="iWet" type="range" min="0" max="1" step="0.05">
+      <label for="iTraf">Verkehr <output id="oTraf"></output></label><input id="iTraf" type="range" min="0" max="10" step="1">
+      <button id="bProps" class="alt">Kegel, Fässer und Kisten wieder aufstellen</button>
+    </section>
+    <section id="t-opt" hidden>
+      <h2>Fahrhilfen</h2>
+      <label class="sw" for="iAuto"><span>Automatikgetriebe</span><input id="iAuto" type="checkbox"></label>
+      <label class="sw" for="iAbs"><span>ABS<small>Räder blockieren beim Bremsen nicht</small></span><input id="iAbs" type="checkbox"></label>
+      <label class="sw" for="iTc"><span>Traktionskontrolle<small>Aus für Burnouts</small></span><input id="iTc" type="checkbox"></label>
+      <label class="sw" for="iEsc"><span>ESP<small>Aus zum Driften</small></span><input id="iEsc" type="checkbox"></label>
+      <label class="sw" for="iHelp"><span>Lenkhilfe<small>Lenkt bei rutschendem Heck gegen</small></span><input id="iHelp" type="checkbox"></label>
+      <h2>Bild und Ton</h2>
+      <label for="iVol">Lautstärke <output id="oVol"></output></label><input id="iVol" type="range" min="0" max="1" step="0.05">
+      <label for="iBlur">Bewegungsunschärfe <output id="oBlur"></output></label><input id="iBlur" type="range" min="0" max="1" step="0.05">
+      <label class="sw" for="iTele"><span>Telemetrie<small>Radlast, Schlupf und Federweg</small></span><input id="iTele" type="checkbox"></label>
+      <label for="iQ">Grafik<small>Gilt ab dem nächsten Laden der Seite</small></label><select id="iQ"><option value="auto">Automatisch</option><option value="low">Niedrig</option><option value="mid">Mittel</option><option value="high">Hoch</option></select>
+      <button id="bFull" class="alt">Vollbild</button>
+    </section>
+    <section id="t-tasten" hidden><h2>Steuerung</h2><dl class="keys" id="keys"></dl></section>
+  </main>
+</div>
+
+<div id="load"><div><h1>Freie Fahrt</h1><p id="lt">Die Insel wird geladen</p><div id="bar"><i></i></div></div></div>
+<script src="vendor/three.min.js"></script>
+<script src="js/world.js"></script>
+<script src="js/specs.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/look.js"></script>
+<script src="js/cars.js"></script>
+<script src="js/flora.js"></script>
+<script src="js/post.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/traffic.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
