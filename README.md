@@ -6,6 +6,7 @@
 - `js/specs.js` Fahrzeugdaten (Gewicht, Motor, Federung, Reifen)
 - `js/physics.js` Fahrphysik mit 480 Hz
 - `js/look.js` Texturen, Atmosphäre, Fernschatten, Shader-Bausteine
+- `js/blech.js` weiche Karosserie: Knoten-Feder-Gitter für Verformungen (nur Optik)
 - `js/cars.js` Fahrzeugmodelle mit gefasten Kanten, Relief, Glas und Innenraum
 - `js/flora.js` Bäume, Gras, Felsen
 - `js/scene.js` Gelände mit Verschiebung, Himmel, Wasser, Straßen, Gebäude

@@ -28,7 +28,7 @@ const Physics = (() => {
       // Aufhängungspunkt so, dass das Auto im Stand auf seiner Soll-Höhe liegt (Nullpunkt = Schwerpunkt)
       for (const w of this.wheels) w.y = w.R + s.travel - Math.min(w.sag, s.travel * .7) - s.cgH;
       const X = s.wid / 2, Y0 = s.clear - s.cgH, Y1 = s.hgt - s.cgH, zf = s.noseZ, zr = s.tailZ, ym = s.belt - s.cgH;
-      this.hull = []; for (const sx of [-1, 1]) {
+      this.hits = []; this.cc = null; this.hull = []; for (const sx of [-1, 1]) {
         this.hull.push([sx * X * .86, Y0 + .06, zf - .05], [sx * X * .86, Y0 + .08, zr + .05], [sx * X * .95, Y0, 0], [sx * X, ym - .1, zf - .3], [sx * X, ym - .05, zr + .2], [sx * X * .72, Y1, s.roofZ[0]], [sx * X * .72, Y1, s.roofZ[1]], [sx * X, ym, 0]);
       }
       this.hull.push([0, Y0 + .02, 0]);
@@ -79,7 +79,7 @@ const Physics = (() => {
       if (vt > 1e-4) { tx /= vt; ty /= vt; tz /= vt; f = Math.min(mu * j, vt / this.invMass(rx, ry, rz, tx, ty, tz) * .8); }
       const jx = nx * j - tx * f, jy = ny * j - ty * f, jz = nz * j - tz * f; this.impulse(rx, ry, rz, jx, jy, jz);
       if (b) { b.vx -= jx / b.m; b.vz -= jz / b.m; b.w -= (bz * jx - bx * jz) / b.I; b.hit = Math.max(b.hit || 0, j / b.m); }
-      if (-vn > this.hit) { this.hit = -vn; this.hitP = [px, py, pz]; } if (vt > 2) this.scrape = Math.max(this.scrape, Math.min(1, vt / 20)); this.scP = [px, py, pz];
+      if (vn < -1.6 && this.hits.length < 24) this.hits.push({ P: [px, py, pz], n: [nx, ny, nz], v: -vn, c: this.cc, b, p: this.p.slice(), R: this.R.slice() }); if (-vn > this.hit) { this.hit = -vn; this.hitP = [px, py, pz]; } if (vt > 2) this.scrape = Math.max(this.scrape, Math.min(1, vt / 20)); this.scP = [px, py, pz];
     }
 
     step(dt) { // dt = Bildzeit; Aufruf mit Vielfachen von DT
@@ -192,7 +192,7 @@ const Physics = (() => {
         const x = p[0] + Lx * h[0] + Ux * h[1] + Fx * h[2], y = p[1] + Ly * h[0] + Uy * h[1] + Fy * h[2], z = p[2] + Lz * h[0] + Uz * h[1] + Fz * h[2], g = World.ground(x, z, y + .35), pen = g.h - y;
         if (pen > 0) { const gh = g.h, soft = g.t !== T.ASPHALT, a = World.ground(x + .35, z, y + .35).h - gh, b = World.ground(x, z + .35, y + .35).h - gh; let nx = -clamp(a / .35, -1, 1), nz = -clamp(b / .35, -1, 1); const l = Math.hypot(nx, 1, nz); this.contact(x, y, z, nx / l, 1 / l, nz / l, Math.min(pen, .3), soft ? .5 : .38, .12); }
       }
-      const cy = p[1]; for (const c of this.near) this.collide(c, reach, cy, dt); for (const c of this.dyn) this.collide(c, reach, cy, dt);
+      const cy = p[1]; for (const c of this.near) { this.cc = c; this.collide(c, reach, cy, dt); } for (const c of this.dyn) { this.cc = c; this.collide(c, reach, cy, dt); } this.cc = null;
 
       // ---------- Integration ----------
       for (let i = 0; i < 3; i++) { p[i] += v[i] * dt; wx[i] = clamp(wx[i], -14, 14); }

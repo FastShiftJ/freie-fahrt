@@ -24,6 +24,7 @@
     <button id="bCam" aria-label="Kamera wechseln"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
     <button id="bLight" aria-label="Licht"><svg viewBox="0 0 24 24"><path d="M10 6c-4 0-6 3-6 6s2 6 6 6c2-3 2-9 0-12zM14 7l6-1M14 12h6M14 17l6 1"/></svg></button>
     <button id="bRoad" aria-label="Auf die nächste Straße setzen"><svg viewBox="0 0 24 24"><path d="M8 4 4 20M16 4l4 16M12 4v3M12 10.5v3M12 17v3"/></svg></button>
+    <button id="bFix" aria-label="Auto reparieren" hidden><svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 1 5-1.5l-2.6 2.6 1.5 1.5L21 6.5a4 4 0 0 1-5.5 5L8 19a2 2 0 0 1-3-3l7.5-7.5a4 4 0 0 1 2-2z"/></svg></button>
     <button id="bReset" aria-label="Zurücksetzen, halten zum Zurückspulen"><svg viewBox="0 0 24 24"><path d="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-1 5"/></svg></button>
   </div>
   <div id="touch" hidden>
@@ -47,6 +48,7 @@
       <div class="pick"><button id="prev" aria-label="Voriges Fahrzeug">‹</button><div><h2 id="vName"></h2><p id="vCls"></p></div><button id="next" aria-label="Nächstes Fahrzeug">›</button></div>
       <dl id="vData"></dl>
       <div id="cols" role="group" aria-label="Lackfarbe"></div>
+      <button id="bFix2" class="alt" hidden>Auto reparieren</button>
     </section>
     <section id="t-karte" hidden><h2>Wohin?</h2><p>Ort antippen oder direkt auf eine Straße in der Karte klicken.</p><canvas id="map" width="900" height="900"></canvas><button id="bRoad2" class="alt">Auf die nächste Straße setzen</button><div id="spots"></div></section>
     <section id="t-welt" hidden>
@@ -65,6 +67,8 @@
       <label class="sw" for="iTc"><span>Traktionskontrolle<small>Aus für Burnouts</small></span><input id="iTc" type="checkbox"></label>
       <label class="sw" for="iEsc"><span>ESP<small>Aus zum Driften</small></span><input id="iEsc" type="checkbox"></label>
       <label class="sw" for="iHelp"><span>Lenkhilfe<small>Lenkt bei rutschendem Heck gegen</small></span><input id="iHelp" type="checkbox"></label>
+      <h2>Karosserie</h2>
+      <label for="iDam">Verformung bei Unfällen <output id="oDam"></output><small>Nur Optik, das Auto fährt sich danach wie vorher</small></label><input id="iDam" type="range" min="0" max="2" step="0.1">
       <h2>Bild und Ton</h2>
       <label for="iVol">Lautstärke <output id="oVol"></output></label><input id="iVol" type="range" min="0" max="1" step="0.05">
       <label for="iBlur">Bewegungsunschärfe <output id="oBlur"></output></label><input id="iBlur" type="range" min="0" max="1" step="0.05">
@@ -82,6 +86,7 @@
 <script src="js/specs.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/look.js"></script>
+<script src="js/blech.js"></script>
 <script src="js/cars.js"></script>
 <script src="js/flora.js"></script>
 <script src="js/post.js"></script>
